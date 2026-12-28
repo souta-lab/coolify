@@ -131,10 +131,68 @@ class AccessResolver
     {
         $membership = $this->membership($user, $teamId);
         if ($membership === null) {
-            return [];
+            // Not a team member: the user can still be a project-specific member
+            // (issue #6894). Their grants cover only those projects, never the team.
+            return $this->projectMemberGrants($user, $teamId);
         }
 
         return self::grantsOfMembership($membership);
+    }
+
+    /**
+     * Grants of the project-specific memberships of the user inside one team.
+     * A project member never receives a team-scope grant, so servers, private
+     * keys, team settings and other projects stay unreachable through this layer.
+     *
+     * @return list<Grant>
+     */
+    public function projectMemberGrants(User $user, int $teamId): array
+    {
+        $grants = [];
+        foreach ($this->projectMemberships($user, $teamId) as $project) {
+            $grants[] = new Grant(AccessScope::Project, $project->uuid, self::levelsOfProjectRole($project->pivot->role ?? 'member'));
+        }
+
+        return $grants;
+    }
+
+    /**
+     * The levels a project-specific role gives inside its own project.
+     * Root is never given: it is a team concept, and a project member must not
+     * reach team credentials through the project.
+     *
+     * @return list<AccessLevel>
+     */
+    public static function levelsOfProjectRole(string $role): array
+    {
+        return match ($role) {
+            'admin' => [AccessLevel::Write, AccessLevel::Delete],
+            default => [AccessLevel::Read, AccessLevel::Deploy],
+        };
+    }
+
+    /**
+     * Projects of the team the user is a project-specific member of, with the
+     * `project_user` pivot loaded.
+     *
+     * @return \Illuminate\Support\Collection<int, Project>
+     */
+    public function projectMemberships(User $user, int $teamId): \Illuminate\Support\Collection
+    {
+        if ($user->relationLoaded('memberProjects')) {
+            return $user->memberProjects->where('team_id', $teamId)->values();
+        }
+
+        return $user->memberProjects()->where('projects.team_id', $teamId)->get();
+    }
+
+    public function isProjectMember(User $user, int $projectId): bool
+    {
+        if ($user->relationLoaded('memberProjects')) {
+            return $user->memberProjects->contains('id', $projectId);
+        }
+
+        return $user->memberProjects()->where('projects.id', $projectId)->exists();
     }
 
     /**
@@ -187,7 +245,8 @@ class AccessResolver
             }
         }
 
-        return $this->isMember($user, $teamId);
+        return $this->isMember($user, $teamId)
+            || ($projectId !== null && $this->isProjectMember($user, $projectId));
     }
 
     /**
@@ -212,7 +271,8 @@ class AccessResolver
             }
         }
 
-        return $this->isMember($user, $teamId);
+        return $this->isMember($user, $teamId)
+            || ($projectId !== null && $this->isProjectMember($user, $projectId));
     }
 
     /**
@@ -366,7 +426,10 @@ class AccessResolver
         }
 
         $teamId = $this->currentTeamId($user);
-        if ($teamId === null || ! $this->isMember($user, $teamId)) {
+        if ($teamId === null) {
+            return [];
+        }
+        if (! $this->isMember($user, $teamId) && $this->projectMemberships($user, $teamId)->isEmpty()) {
             return [];
         }
 
@@ -404,6 +467,22 @@ class AccessResolver
             }
 
             $layer = $this->cachedLayer($teamId, $memberGrants);
+            if (! $layer->coversWholeTeam()) {
+                $layers[$teamId] = $layer;
+            }
+        }
+
+        // Project-specific members (issue #6894) belong to no team, so their
+        // project layers are keyed by the team that owns the project.
+        $projectTeamIds = $user->relationLoaded('memberProjects')
+            ? $user->memberProjects->pluck('team_id')->unique()
+            : $user->memberProjects()->pluck('projects.team_id')->unique();
+        foreach ($projectTeamIds as $teamId) {
+            $teamId = (int) $teamId;
+            if ($teamId === $currentTeamId || isset($layers[$teamId]) || $this->isMember($user, $teamId)) {
+                continue;
+            }
+            $layer = $this->cachedLayer($teamId, $this->projectMemberGrants($user, $teamId));
             if (! $layer->coversWholeTeam()) {
                 $layers[$teamId] = $layer;
             }

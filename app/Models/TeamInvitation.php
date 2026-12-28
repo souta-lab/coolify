@@ -8,6 +8,7 @@ class TeamInvitation extends Model
 {
     protected $fillable = [
         'team_id',
+        'project_id',
         'uuid',
         'email',
         'role',
@@ -45,6 +46,33 @@ class TeamInvitation extends Model
     public function team()
     {
         return $this->belongsTo(Team::class);
+    }
+
+    public function project()
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * A project invitation makes the user a project-specific member of one
+     * project (issue #6894); it never creates a `team_user` row.
+     */
+    public function isProjectInvitation(): bool
+    {
+        return $this->project_id !== null;
+    }
+
+    /**
+     * Pivot attributes for the new `project_user` row of a project invitation.
+     * Project roles are `member` and `admin`; anything else falls back to `member`.
+     *
+     * @return array{role: string}
+     */
+    public function projectMembershipAttributes(): array
+    {
+        return [
+            'role' => $this->role === 'admin' ? 'admin' : 'member',
+        ];
     }
 
     public static function ownedByCurrentTeam()
