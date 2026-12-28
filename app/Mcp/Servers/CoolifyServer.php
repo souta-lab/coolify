@@ -49,6 +49,7 @@ use App\Mcp\Tools\ListEnvKeys;
 use App\Mcp\Tools\ListGithubApps;
 use App\Mcp\Tools\ListGithubBranches;
 use App\Mcp\Tools\ListGithubRepositories;
+use App\Mcp\Tools\ListProjectMembers;
 use App\Mcp\Tools\ListProjects;
 use App\Mcp\Tools\ListResources;
 use App\Mcp\Tools\ListResourceTags;
@@ -157,6 +158,7 @@ MD;
         GetDestination::class,
         ListProjects::class,
         GetProject::class,
+        ListProjectMembers::class,
         GetEnvironment::class,
         ListResources::class,
         ListApplications::class,

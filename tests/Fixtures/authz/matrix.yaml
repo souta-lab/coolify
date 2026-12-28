@@ -108,6 +108,16 @@ actors:
     grants: [{scope: environment, target: staging, levels: [root]}]
     token: [root]
     token_scopes: [{scope: environment, target: staging}]
+  project_member:
+    team: main
+    project_member: {target: project, role: member}
+    token: [read, deploy]
+    token_scopes: [{scope: project, target: project}]
+  project_admin:
+    team: main
+    project_member: {target: project, role: admin}
+    token: [write, delete]
+    token_scopes: [{scope: project, target: project}]
   member_other_session: {team: main, role: member, session_team: own}
   other_team: {team: other, role: owner, token: [root]}
   instance_admin: {team: root, role: owner}
@@ -218,6 +228,8 @@ operations:
       grant_env_deploy: 403
       grant_env_delete: 403
       grant_project_write: allow
+      project_member: 403
+      project_admin: allow
       grant_app_root: 403
       grant_staging_root: 403
       other_team: 404
@@ -238,6 +250,8 @@ operations:
       grant_env_deploy: 403
       grant_env_delete: 403
       grant_project_write: allow
+      project_member: 403
+      project_admin: allow
       grant_app_root: 403
       grant_staging_root: 404
       other_team: 404
@@ -258,6 +272,8 @@ operations:
       grant_env_deploy: 403
       grant_env_delete: 403
       grant_project_write: 403
+      project_member: 403
+      project_admin: allow
       grant_app_root: 403
       grant_staging_root: 404
       other_team: 404
@@ -279,6 +295,8 @@ operations:
       grant_env_deploy: 403
       grant_env_delete: 403
       grant_project_write: 403
+      project_member: 403
+      project_admin: 403
       grant_app_root: 403
       grant_staging_root: 403
       other_team: 404
@@ -397,6 +415,8 @@ operations:
       grant_env_deploy: allow
       grant_env_delete: 403
       grant_project_write: 403
+      project_member: allow
+      project_admin: allow
       grant_app_root: allow
       grant_staging_root: 404
       other_team: 404

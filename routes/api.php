@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\NotificationsController;
 use App\Http\Controllers\Api\OtherController;
 use App\Http\Controllers\Api\ProjectConfigController;
 use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\ProjectMemberController;
 use App\Http\Controllers\Api\ResourceMetricsController;
 use App\Http\Controllers\Api\ResourcesController;
 use App\Http\Controllers\Api\ResourceTrafficController;
@@ -119,6 +120,10 @@ Route::group([
 
     Route::get('/projects', [ProjectController::class, 'projects'])->middleware(['api.ability:read']);
     Route::get('/projects/{uuid}', [ProjectController::class, 'project_by_uuid'])->middleware(['api.ability:read']);
+    Route::get('/projects/{uuid}/members', [ProjectMemberController::class, 'index'])->middleware(['api.ability:read']);
+    Route::post('/projects/{uuid}/members', [ProjectMemberController::class, 'store'])->middleware(['api.ability:write']);
+    Route::patch('/projects/{uuid}/members/{user_id}', [ProjectMemberController::class, 'update'])->middleware(['api.ability:write']);
+    Route::delete('/projects/{uuid}/members/{user_id}', [ProjectMemberController::class, 'destroy'])->middleware(['api.ability:delete']);
     Route::get('/projects/{uuid}/environments', [ProjectController::class, 'get_environments'])->middleware(['api.ability:read']);
     // Shared project/environment envs must be registered before the catch-all environment route.
     Route::get('/projects/{uuid}/envs', [SharedEnvironmentVariablesController::class, 'project_envs'])->middleware(['api.ability:read']);
