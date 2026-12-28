@@ -328,6 +328,18 @@ class User extends Authenticatable implements PasskeyUser, SendsEmail
         return $this->belongsToMany(Team::class)->withPivot('role', 'access');
     }
 
+    /**
+     * Projects the user is a project-specific member of, without being a
+     * member of the project's team. See issue #6894.
+     */
+    public function memberProjects()
+    {
+        return $this->belongsToMany(Project::class, 'project_user')
+            ->using(ProjectUser::class)
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
     public function changelogReads()
     {
         return $this->hasMany(UserChangelogRead::class);

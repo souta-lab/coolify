@@ -105,6 +105,18 @@ class Project extends BaseModel
         return $this->belongsTo(Team::class);
     }
 
+    /**
+     * Users who are members of this project only, without being members
+     * of the project's team. See issue #6894.
+     */
+    public function members()
+    {
+        return $this->belongsToMany(User::class, 'project_user')
+            ->using(ProjectUser::class)
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
     public function services()
     {
         return $this->hasManyThrough(Service::class, Environment::class);
