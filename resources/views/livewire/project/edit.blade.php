@@ -115,6 +115,7 @@
                 <livewire:project.delete-project :disabled="! $project->isEmpty()" :project_id="$project->id" />
             </div>
         </section>
+        <livewire:project.members :project="$project" />
         </div>
     </div>
 </div>

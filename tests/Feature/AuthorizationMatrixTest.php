@@ -296,8 +296,14 @@ function authzMatrixActor(string $name, array $world): array
     } else {
         $team = $definition['team'] === 'root' ? authzMatrixRootTeam() : $world["team:{$definition['team']}"];
         $user = User::factory()->create();
-        $grants = isset($definition['grants']) ? json_encode(authzMatrixGrants($definition['grants'], $world)) : null;
-        $team->members()->attach($user->id, ['role' => $definition['role'], 'access' => $grants]);
+        if (isset($definition['project_member'])) {
+            // Project-specific member (issue #6894): a `project_user` row only, no team membership.
+            $project = $world[$definition['project_member']['target']];
+            $project->members()->attach($user->id, ['role' => $definition['project_member']['role']]);
+        } else {
+            $grants = isset($definition['grants']) ? json_encode(authzMatrixGrants($definition['grants'], $world)) : null;
+            $team->members()->attach($user->id, ['role' => $definition['role'], 'access' => $grants]);
+        }
     }
 
     $token = null;
