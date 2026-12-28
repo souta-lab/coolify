@@ -168,9 +168,17 @@ class Controller extends BaseController
 
             [$user, $invitation] = $credentials;
             $team = $invitation->team;
-            $alreadyMember = $user->teams()->where('team_id', $team->id)->exists();
-            if (! $alreadyMember) {
-                $user->teams()->attach($team->id, $invitation->membershipAttributes());
+            if ($invitation->isProjectInvitation()) {
+                // Project-specific member (issue #6894): attach to the project only, never to the team.
+                $alreadyMember = $user->memberProjects()->where('project_id', $invitation->project_id)->exists();
+                if (! $alreadyMember) {
+                    $user->memberProjects()->attach($invitation->project_id, $invitation->projectMembershipAttributes());
+                }
+            } else {
+                $alreadyMember = $user->teams()->where('team_id', $team->id)->exists();
+                if (! $alreadyMember) {
+                    $user->teams()->attach($team->id, $invitation->membershipAttributes());
+                }
             }
 
             $user->forceFill([
@@ -363,6 +371,20 @@ class Controller extends BaseController
             abort(400, 'Invitation expired.');
         }
 
+        if ($invitation->isProjectInvitation()) {
+            // Project-specific member (issue #6894): attach to the project only, never to the team.
+            if ($user->memberProjects()->where('project_id', $invitation->project_id)->exists()) {
+                $invitation->delete();
+                $this->auditInvitationAccepted($user, $invitation, alreadyMember: true);
+
+                return redirect()->route('project.show', ['project_uuid' => $invitation->project->uuid]);
+            }
+            $user->memberProjects()->attach($invitation->project_id, $invitation->projectMembershipAttributes());
+            $invitation->delete();
+            $this->auditInvitationAccepted($user, $invitation, alreadyMember: false);
+
+            return redirect()->route('project.show', ['project_uuid' => $invitation->project->uuid]);
+        }
         if ($user->teams()->where('team_id', $invitation->team->id)->exists()) {
             $invitation->delete();
             $this->auditInvitationAccepted($user, $invitation, alreadyMember: true);
